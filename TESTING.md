@@ -1,4 +1,4 @@
-# Testing Guide for @digicroz/js-kit
+# Testing Guide for @digicroz/onesignal
 
 ## Test Framework: Vitest
 
@@ -34,6 +34,7 @@ npm run test:watch
 ```
 
 Features:
+
 - 🔥 **Hot Module Replacement (HMR)** - Tests re-run instantly on file changes
 - 🎯 **Smart filtering** - Press `p` to filter by filename, `t` to filter by test name
 - ⚡ **Only changed files** - By default, only re-runs tests related to changed files
@@ -42,6 +43,7 @@ Features:
 ### Watch Mode Shortcuts
 
 When running `npm run test:watch`:
+
 - Press `a` to run all tests
 - Press `f` to run only failed tests
 - Press `p` to filter by filename pattern
@@ -75,6 +77,7 @@ src/
 ```
 
 **Benefits:**
+
 - ✅ Tests live with the code - easier to maintain
 - ✅ Simpler imports: `import { fn } from './index'`
 - ✅ Better visibility - see tests when browsing code
@@ -85,18 +88,18 @@ src/
 Example test structure:
 
 ```typescript
-import { describe, it, expect } from 'vitest';
-import { yourFunction } from './index'; // Simple relative import
+import { describe, it, expect } from "vitest";
+import { yourFunction } from "./index"; // Simple relative import
 
-describe('your module', () => {
-  describe('yourFunction', () => {
-    it('should do something', () => {
-      const result = yourFunction('input');
-      expect(result).toBe('expected');
+describe("your module", () => {
+  describe("yourFunction", () => {
+    it("should do something", () => {
+      const result = yourFunction("input");
+      expect(result).toBe("expected");
     });
 
-    it('should handle edge cases', () => {
-      expect(() => yourFunction(null)).toThrow('error message');
+    it("should handle edge cases", () => {
+      expect(() => yourFunction(null)).toThrow("error message");
     });
   });
 });
@@ -111,6 +114,7 @@ npm run test:coverage
 ```
 
 This generates:
+
 - **Console output** - Quick summary in terminal
 - **HTML report** - Detailed report in `coverage/` directory
 - **LCOV format** - For CI/CD integration
@@ -118,6 +122,7 @@ This generates:
 ### Coverage Thresholds
 
 Current thresholds (configured in `vitest.config.ts`):
+
 - Lines: 80%
 - Functions: 80%
 - Branches: 75%
@@ -126,27 +131,31 @@ Current thresholds (configured in `vitest.config.ts`):
 ## Best Practices
 
 ### 1. Test Organization
+
 - Group related tests using `describe` blocks
 - Use descriptive test names that explain the behavior
 - One assertion per test when possible
 
 ### 2. Test Coverage
+
 - Test happy paths
 - Test edge cases (empty inputs, null, undefined)
 - Test error conditions
 - Test type validation
 
 ### 3. Incremental Development
+
 1. Write a failing test
 2. Implement the minimum code to pass
 3. Refactor while keeping tests green
 4. Run in watch mode for instant feedback
 
 ### 4. Test Naming Convention
+
 ```typescript
-describe('module name', () => {
-  describe('function name', () => {
-    it('should describe expected behavior', () => {
+describe("module name", () => {
+  describe("function name", () => {
+    it("should describe expected behavior", () => {
       // test code
     });
   });
@@ -173,33 +182,38 @@ Add to your GitHub Actions workflow:
 ## Debugging Tests
 
 ### VS Code Integration
+
 1. Install "Vitest" extension
 2. Click the ▶️ icon next to any test to run/debug it
 3. Set breakpoints in your test or source files
 
 ### Console Debugging
+
 Add `console.log()` in your tests - output appears in watch mode immediately.
 
 ## Common Patterns
 
 ### Testing Async Functions
+
 ```typescript
-it('should handle async operations', async () => {
+it("should handle async operations", async () => {
   const result = await asyncFunction();
-  expect(result).toBe('expected');
+  expect(result).toBe("expected");
 });
 ```
 
 ### Testing Errors
+
 ```typescript
-it('should throw error for invalid input', () => {
-  expect(() => functionThatThrows()).toThrow('error message');
+it("should throw error for invalid input", () => {
+  expect(() => functionThatThrows()).toThrow("error message");
 });
 ```
 
 ### Testing Type Guards
+
 ```typescript
-it('should validate types correctly', () => {
+it("should validate types correctly", () => {
   expect(isValidType(validInput)).toBe(true);
   expect(isValidType(invalidInput)).toBe(false);
 });

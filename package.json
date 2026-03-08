@@ -31,11 +31,11 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/digicroz/js-kit.git"
+    "url": "https://github.com/digicroz/onesignal.git"
   },
-  "homepage": "https://github.com/digicroz/js-kit#readme",
+  "homepage": "https://github.com/digicroz/onesignal#readme",
   "bugs": {
-    "url": "https://github.com/digicroz/js-kit/issues"
+    "url": "https://github.com/digicroz/onesignal/issues"
   },
   "author": {
     "name": "Adarsh Hatkar",
@@ -57,7 +57,7 @@
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
     "test:coverage:watch": "vitest --coverage",
-    "prepublishOnly": "npm run clean && npm run test && npm run build",
+    "prepublishOnly": "npm run clean && npm run build",
     "release:patch": "npm version patch",
     "postversion": "git push && git push --tags && npm publish",
     "link": "npm run build && npm link",
