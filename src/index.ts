@@ -1,201 +1,223 @@
 import axios from "axios";
+import { stdResponse, type StdResponse } from "@digicroz/js-kit";
+import z from "zod";
 
-type TPushNotificationToAllUsers = {
+export type OneSignalClientOptions = {
+  appId: string;
+  apiKey: string;
+};
+
+export type PushToSpecificUsersOptions = {
   message: string;
   heading: string;
   onClickLink: string;
-  thumbnailUrl: string;
-  oneSignalAppId: string;
-  oneSignalApiKey: string;
+  thumbnailUrl?: string;
+  externalUserIds: string[];
 };
 
-export const pushNotificationToAllUsers = ({
-  heading,
-  message,
-  onClickLink,
-  oneSignalApiKey,
-  oneSignalAppId,
-  thumbnailUrl = "",
-}: TPushNotificationToAllUsers): Promise<{
-  status: "error" | "success";
-  message: string;
-}> => {
-  // eslint-disable-next-line @typescript-eslint/no-misused-promises, no-async-promise-executor
-  return new Promise(async (resolve, reject) => {
+let osClientZodSchema = z.object({
+  appId: z.string(),
+  apiKey: z.string(),
+});
+
+type TCreateOneSignalClient = z.infer<typeof osClientZodSchema>;
+
+export const createOneSignalClient = ({
+  appId,
+  apiKey,
+}: TCreateOneSignalClient) => {
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    Authorization: `Basic ${apiKey}`,
+  } as const;
+
+  let commonZodSchema = {
+    message: z.string(),
+    heading: z.string().optional(),
+    onClickLink: z.string().optional(),
+    thumbnailUrl: z.string().optional(),
+  };
+  const pushToAllUsersZod = z.object({
+    ...commonZodSchema,
+  });
+
+  type TPushNotificationToAllUsers = z.infer<typeof pushToAllUsersZod>;
+  const pushNotificationToAllUsers = async ({
+    message,
+    heading,
+    onClickLink,
+    thumbnailUrl,
+  }: TPushNotificationToAllUsers) => {
     try {
-      const priorityInt = 10;
-
-      console.log(priorityInt);
-      //validation
-
-      const headers = {
-        "Content-Type": "application/json; charset=utf-8",
-        Authorization: `Basic ${oneSignalApiKey}`,
-      };
-
-      const data = {
-        app_id: oneSignalAppId,
-        headings: {
-          en: heading,
-        },
-        contents: {
-          en: message,
-        },
-        big_picture: thumbnailUrl,
-
-        url: onClickLink,
-        priority: priorityInt,
+      let payload: any = {
+        app_id: appId,
+        contents: { en: message },
+        priority: 10,
         included_segments: ["All"],
       };
 
+      if (heading) {
+        payload.headings = { en: heading };
+      }
+
+      if (thumbnailUrl) {
+        payload.big_picture = thumbnailUrl;
+      }
+
+      if (onClickLink) {
+        payload.url = onClickLink;
+      }
+
       const response = await axios.post(
         "https://onesignal.com/api/v1/notifications",
-        data,
+        payload,
         { headers },
       );
-      const res = response.data;
-      console.log(res);
+      // console.log("pushNotificationToAllUsers::", response);
 
-      if (res.id) {
-        resolve({
-          status: "success",
-          message: "Notification Sended ",
+      const data = response.data;
+
+      if (data.errors && data.errors.length > 0) {
+        let errMsg = data.errors?.[0] ?? "";
+
+        switch (errMsg) {
+          case "All included players are not subscribed":
+            return stdResponse.error("all_included_players_are_not_subscribed");
+        }
+      }
+
+      if (data.id) {
+        return stdResponse.success({ id: data.id as string });
+      }
+      console.log("pushNotificationToAllUsers::", data);
+      return stdResponse.error("onesignal_unknown_response");
+    } catch (error: any) {
+      const data = error.response.data;
+
+      if (data.errors && data.errors.length > 0) {
+        let errMsg = data.errors?.[0] ?? "";
+
+        switch (errMsg) {
+          case "Request is malformed: Failed to parse app_id from request":
+            return stdResponse.error("onesignal_app_id_is_invalid");
+          case "Failed to parse app_id from request (app_id is present but malformed)":
+            return stdResponse.error("onesignal_app_id_is_invalid");
+          case "Access denied.  Please include an 'Authorization: ...' header with a valid API key (https://documentation.onesignal.com/docs/en/keys-and-ids#api-keys).":
+            return stdResponse.error("onesignal_api_key_is_invalid");
+          case "Message Notifications must have Any/English language content":
+            return stdResponse.error("onesignal_message_content_is_invalid");
+        }
+      }
+
+      console.log("pushNotificationToAllUsersError::", data);
+      return stdResponse.error("onesignal_unknown_error");
+    }
+  };
+
+  let pushToSpecificUsersZod = z.object({
+    ...commonZodSchema,
+    externalUserIds: z.array(z.string()),
+  });
+
+  type TPushNotificationToSpecificUsers = z.infer<
+    typeof pushToSpecificUsersZod
+  >;
+
+  const pushNotificationToSpecificUsers = async ({
+    message,
+    heading,
+    onClickLink,
+    thumbnailUrl,
+    externalUserIds,
+  }: TPushNotificationToSpecificUsers) => {
+    try {
+      let payload: any = {
+        app_id: appId,
+        contents: { en: message },
+        priority: 10,
+        channel_for_external_user_ids: "push",
+        include_external_user_ids: externalUserIds,
+      };
+
+      if (heading) {
+        payload.headings = { en: heading };
+      }
+
+      if (thumbnailUrl) {
+        payload.big_picture = thumbnailUrl;
+      }
+
+      if (onClickLink) {
+        payload.url = onClickLink;
+      }
+
+      const response = await axios.post(
+        "https://onesignal.com/api/v1/notifications",
+        payload,
+        { headers },
+      );
+      const data = response.data;
+      console.log("pushNotificationToSpecificUsersResponse::", data);
+      if (data.errors && data.errors.length > 0) {
+        let errMsg = data.errors?.[0] ?? "";
+
+        switch (errMsg) {
+          case "All included players are not subscribed":
+            return stdResponse.error("all_included_players_are_not_subscribed");
+        }
+      }
+
+      if (data.id) {
+        let invalidExternalUserIds: string[] = [];
+
+        const warningMsg = data?.warnings?.invalid_external_user_ids;
+
+        if (warningMsg) {
+          const match = warningMsg.match(/\[(.*?)\]/);
+
+          if (match) {
+            try {
+              invalidExternalUserIds = JSON.parse(match[0]);
+            } catch (e) {
+              console.warn("Failed to parse invalid_external_user_ids", e);
+            }
+          }
+        }
+
+        return stdResponse.success({
+          id: data.id as string,
+          invalidExternalUserIds,
         });
       }
-    } catch (error) {
-      if (error?.response?.data?.errors?.length > 0) {
-        // eslint-disable-next-line no-ex-assign
-        error = error.response.data.errors[0];
+
+      return stdResponse.error("onesignal_unknown_response");
+    } catch (error: any) {
+      const data = error.response.data;
+      console.log("pushNotificationToSpecificUsersError::", data);
+      if (data.errors && data.errors.length > 0) {
+        let errMsg = data.errors?.[0] ?? "";
+
+        switch (errMsg) {
+          case "Request is malformed: Failed to parse app_id from request":
+            return stdResponse.error("onesignal_app_id_is_invalid");
+          case "Failed to parse app_id from request (app_id is present but malformed)":
+            return stdResponse.error("onesignal_app_id_is_invalid");
+          case "Access denied.  Please include an 'Authorization: ...' header with a valid API key (https://documentation.onesignal.com/docs/en/keys-and-ids#api-keys).":
+            return stdResponse.error("onesignal_api_key_is_invalid");
+          case "Message Notifications must have Any/English language content":
+            return stdResponse.error("onesignal_message_content_is_invalid");
+        }
       }
-      reject({
-        status: "error",
-        message: "Invalid Onesignal AppId OR Key",
-      });
-      console.log(error?.response?.data?.errors);
+
+      console.log("pushNotificationToSpecificUsersError::", data);
+      return stdResponse.error("onesignal_unknown_error");
     }
-  });
+  };
+
+  return {
+    pushNotificationToAllUsers,
+    pushNotificationToSpecificUsers,
+  } as const;
 };
 
-async function isExternalIdSubscribed({
-  externalId,
-  oneSignalApiKey,
-  oneSignalAppId,
-}) {
-  try {
-    const response = await axios.get(
-      `https://onesignal.com/api/v1/players?app_id=${oneSignalAppId}&external_user_id=${encodeURIComponent(
-        externalId,
-      )}`,
-      {
-        headers: {
-          Authorization: `Basic ${oneSignalApiKey}`,
-        },
-      },
-    );
-
-    const { players } = response.data;
-
-    // Check if there are any players with the given external ID
-    if (players && players.length > 0) {
-      // Since external_user_id should be unique, there should be only one player in the list
-      const player = players[0];
-      const isSubscribed = player.is_subscribed || false;
-      return isSubscribed;
-    } else {
-      // External ID is not found, hence not subscribed
-      return false;
-    }
-  } catch (error) {
-    console.error("Error checking subscription status:", error);
-    return false; // Assume external ID is not subscribed on error
-  }
-}
-// export const pushNotificationToSpecificUsers = (
-//     message: string,
-//     heading: string = '',
-
-//     onClickLink: string = '',
-
-//     externalUserIds: string[] = []
-
-// ): Promise<{
-//     status: 'error' | 'success';
-//     message: string;
-// }> => {
-//     // eslint-disable-next-line @typescript-eslint/no-misused-promises, no-async-promise-executor
-//     return new Promise(async (resolve, reject) => {
-//         try {
-//             const priorityInt = 5;
-
-//             // console.log(priorityInt);
-//             //validation
-
-//             const headers = {
-//                 'Content-Type': 'application/json; charset=utf-8',
-//                 Authorization: `Basic ${oneSignalApiKey}`,
-//             };
-//             console.log('externalUserIds');
-//             console.log(externalUserIds);
-
-//             // const subscribedExternalUserIds = [];
-//             // for (let i = 0; i < externalUserIds.length; i++) {
-//             //     const res = await isExternalIdSubscribed({
-//             //         externalId: externalUserIds[i],
-//             //         oneSignalApiKey: oneSignalApiKey,
-//             //         oneSignalAppId: oneSignalAppId,
-//             //     });
-
-//             //     if (res) {
-//             //         subscribedExternalUserIds.push(`${externalUserIds[i]}`);
-//             //     }
-//             // }
-//             // console.log('subscribedExternalUserIds');
-//             // console.log(subscribedExternalUserIds);
-
-//             const data = {
-//                 app_id: oneSignalAppId,
-//                 headings: {
-//                     en: heading,
-//                 },
-//                 contents: {
-//                     en: message,
-//                 },
-
-//                 url: onClickLink,
-//                 priority: priorityInt,
-//                 channel_for_external_user_ids: 'push',
-//                 include_external_user_ids: externalUserIds,
-//             };
-
-//             const response = await axios.post(
-//                 'https://onesignal.com/api/v1/notifications',
-//                 data,
-//                 { headers }
-//             );
-//             const res = response.data;
-//             console.log(res);
-
-//             if (res.id) {
-//                 resolve({
-//                     status: 'success',
-//                     message: 'Notification Sended ',
-//                 });
-//             } else {
-//                 reject({
-//                     status: 'error',
-//                     message: res.errors[0],
-//                 });
-//             }
-//         } catch (error) {
-//             if (error?.response?.data?.errors?.length > 0) {
-//                 // eslint-disable-next-line no-ex-assign
-//                 error = error.response.data.errors[0];
-//             }
-//             reject({
-//                 status: 'error',
-//                 message: error.response.data.errors[0],
-//             });
-//             console.log(error?.response?.data?.errors);
-//         }
-//     });
-// };
+export default createOneSignalClient;
