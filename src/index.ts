@@ -2,19 +2,6 @@ import axios from "axios";
 import { stdResponse, type StdResponse } from "@digicroz/js-kit";
 import z from "zod";
 
-export type OneSignalClientOptions = {
-  appId: string;
-  apiKey: string;
-};
-
-export type PushToSpecificUsersOptions = {
-  message: string;
-  heading: string;
-  onClickLink: string;
-  thumbnailUrl?: string;
-  externalUserIds: string[];
-};
-
 let osClientZodSchema = z.object({
   appId: z.string(),
   apiKey: z.string(),
@@ -206,6 +193,9 @@ export const createOneSignalClient = ({
             return stdResponse.error("onesignal_api_key_is_invalid");
           case "Message Notifications must have Any/English language content":
             return stdResponse.error("onesignal_message_content_is_invalid");
+          case "You must include which players, segments, or tags you wish to send this notification to":
+          case "include_external_user_ids must be an array of non empty strings":
+            return stdResponse.error("onesignal_message_recipients_is_invalid");
         }
       }
 
