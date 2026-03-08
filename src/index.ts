@@ -144,7 +144,7 @@ export const createOneSignalClient = ({
         { headers },
       );
       const data = response.data;
-      console.log("pushNotificationToSpecificUsersResponse::", data);
+      // console.log("pushNotificationToSpecificUsersResponse::", data);
       if (data.errors && data.errors.length > 0) {
         let errMsg = data.errors?.[0] ?? "";
 
@@ -176,11 +176,11 @@ export const createOneSignalClient = ({
           invalidExternalUserIds,
         });
       }
-
+      console.log("pushNotificationToSpecificUsersResponse::", data);
       return stdResponse.error("onesignal_unknown_response");
     } catch (error: any) {
       const data = error.response.data;
-      console.log("pushNotificationToSpecificUsersError::", data);
+      // console.log("pushNotificationToSpecificUsersError::", data);
       if (data.errors && data.errors.length > 0) {
         let errMsg = data.errors?.[0] ?? "";
 
