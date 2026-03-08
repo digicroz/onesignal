@@ -1,1 +1,1 @@
-"@digicroz/js-kit": "file:C:/digicroz-repos/npm-packages/js-kit",
+"@digicroz/onesignal": "file:C:/digicroz-repos/npm-packages/onesignal",
